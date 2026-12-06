@@ -2,10 +2,15 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
+using Microsoft.Build.Framework;
 using Microsoft.Build.Shared;
 using Microsoft.Build.Tasks;
+using Microsoft.Build.UnitTests.Shared;
 using Microsoft.Build.Utilities;
+using Shouldly;
 using Xunit;
 
 #nullable disable
@@ -121,14 +126,108 @@ namespace Microsoft.Build.UnitTests
             Assert.Equal(expected, actual);
         }
 
+        [Fact]
+        public void ArgumentListsKeepValuesWithSpacesAsOneArgument()
+        {
+            MyToolTaskExtension t = new MyToolTaskExtension(
+                addResponseFileCommands: c => c.AppendSwitchIfNotNull("/out:", @"C:\a b\out.dll"),
+                addCommandLineCommands: c => c.AppendFileNameIfNotNull(@"C:\a b\in.cs"));
+
+            t.GetCommandLineArguments().ShouldBe([AdjustPath(@"C:\a b\in.cs")]);
+            t.GetResponseFileArguments().ShouldBe([AdjustPath(@"/out:C:\a b\out.dll")]);
+            t.CommandLineCallCount.ShouldBe(1);
+            t.ResponseFileCallCount.ShouldBe(1);
+        }
+
+        [Fact]
+        public void ArgumentListsFallBackToTextWhenBoundariesAreUnknown()
+        {
+            MyToolTaskExtension t = new MyToolTaskExtension(
+                addCommandLineCommands: c =>
+                {
+                    c.AppendSwitch("/a");
+                    c.AppendTextUnquoted(" /b /c");
+                });
+
+            t.GetCommandLineArguments().ShouldBeNull();
+            t.GetCommandLineCommands().ShouldBe("/a /b /c");
+
+            // The text from GenerateCommandLineArguments is reused, so AddCommandLineCommands runs only once.
+            t.CommandLineCallCount.ShouldBe(1);
+        }
+
+        [Fact]
+        public void ArgumentListsAreNotUsedForNewLineResponseFiles()
+        {
+            MyToolTaskExtension t = new MyToolTaskExtension(useNewLineSeparators: true, addResponseFileCommands: c => c.AppendSwitch("/a"));
+
+            t.GetResponseFileArguments().ShouldBeNull();
+            t.GetResponseFileCommands().ShouldBe("/a");
+            t.ResponseFileCallCount.ShouldBe(1);
+        }
+
+        [Fact]
+        public void ArgumentListsAreNotUsedWithCommandProcessor()
+        {
+            MyToolTaskExtension t = new MyToolTaskExtension(addCommandLineCommands: c => c.AppendSwitch("/a"));
+            t.UseCommandProcessor = true;
+
+            t.GetCommandLineArguments().ShouldBeNull();
+            t.CommandLineCallCount.ShouldBe(0);
+        }
+
+        [Fact]
+        public void ArgumentListsCanBeDisabledWithChangeWave()
+        {
+            using TestEnvironment env = TestEnvironment.Create();
+            env.SetEnvironmentVariable("MSBUILDDISABLEFEATURESFROMVERSION", ChangeWaves.Wave18_15.ToString());
+            ChangeWaves.ResetStateForTests();
+
+            MyToolTaskExtension t = new MyToolTaskExtension(addCommandLineCommands: c => c.AppendSwitch("/a"));
+
+            t.GetCommandLineArguments().ShouldBeNull();
+            t.GetCommandLineCommands().ShouldBe("/a");
+            t.CommandLineCallCount.ShouldBe(1);
+        }
+
+        [Fact]
+        public void ExecDoesNotUseArgumentLists()
+        {
+            new Exec().SupportsArgumentLists.ShouldBeFalse();
+        }
+
+        private static string AdjustPath(string value) => NativeMethodsShared.IsWindows ? value : value.Replace('\\', '/');
+
         private sealed class MyToolTaskExtension : ToolTaskExtension
         {
             private readonly Action<CommandLineBuilderExtension> _addResponseFileCommands;
+            private readonly Action<CommandLineBuilderExtension> _addCommandLineCommands;
 
-            public MyToolTaskExtension(bool useNewLineSeparators = false, Action<CommandLineBuilderExtension> addResponseFileCommands = null)
+            public MyToolTaskExtension(
+                bool useNewLineSeparators = false,
+                Action<CommandLineBuilderExtension> addResponseFileCommands = null,
+                Action<CommandLineBuilderExtension> addCommandLineCommands = null)
             {
                 _addResponseFileCommands = addResponseFileCommands;
+                _addCommandLineCommands = addCommandLineCommands;
                 UseNewLineSeparatorInResponseFile = useNewLineSeparators;
+            }
+
+            public int CommandLineCallCount { get; private set; }
+
+            public int ResponseFileCallCount { get; private set; }
+
+            public string[] GetCommandLineArguments() => GenerateCommandLineArguments()?.ToArray();
+
+            public string[] GetResponseFileArguments() => GenerateResponseFileArguments()?.ToArray();
+
+            public string GetCommandLineCommands() => GenerateCommandLineCommands();
+
+            protected internal override void AddCommandLineCommands(CommandLineBuilderExtension commandLine)
+            {
+                CommandLineCallCount++;
+                _addCommandLineCommands?.Invoke(commandLine);
+                base.AddCommandLineCommands(commandLine);
             }
             protected override string ToolName
             {
@@ -149,6 +248,7 @@ namespace Microsoft.Build.UnitTests
 
             protected internal override void AddResponseFileCommands(CommandLineBuilderExtension commandLine)
             {
+                ResponseFileCallCount++;
                 _addResponseFileCommands?.Invoke(commandLine);
 
                 base.AddResponseFileCommands(commandLine);

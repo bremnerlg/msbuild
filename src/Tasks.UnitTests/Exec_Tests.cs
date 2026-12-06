@@ -86,6 +86,51 @@ namespace Microsoft.Build.UnitTests
             }
         }
 
+        [Fact]
+        public void ArgumentListRunsExecutableDirectlyAndPreservesArgumentBoundaries()
+        {
+#if NETCOREAPP
+            string executable = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
+            string[] arguments =
+            [
+                Path.Combine(AppContext.BaseDirectory, "Utilities.ArgumentEcho.dll"),
+                "value with spaces",
+                "embedded\"quote",
+                "trailing\\",
+                "雪だるま"
+            ];
+            string[] expectedArguments = arguments[1..];
+#else
+            string executable = Path.Combine(AppContext.BaseDirectory, "Utilities.ArgumentEcho.exe");
+            string[] arguments =
+            [
+                "value with spaces",
+                "embedded\"quote",
+                "trailing\\",
+                "雪だるま"
+            ];
+            string[] expectedArguments = arguments;
+#endif
+
+            Exec exec = PrepareExec(executable);
+            exec.ArgumentList = arguments.Select(argument => new TaskItem(argument)).ToArray();
+            exec.ConsoleToMSBuild = true;
+
+            Assert.True(exec.Execute());
+            Assert.Equal(
+                expectedArguments,
+                exec.ConsoleOutput.Select(output => Encoding.UTF8.GetString(Convert.FromBase64String(output.ItemSpec))));
+        }
+
+        [Theory]
+        [InlineData("/tmp/MSBuildTemp/tmp1.exec.cmd", "/tmp/MSBuildTemp/tmp1.exec.cmd")]
+        [InlineData("/Users/a b/tmp1.exec.cmd", "'/Users/a b/tmp1.exec.cmd'")]
+        [InlineData("/tmp/it's.exec.cmd", "'/tmp/it'\\''s.exec.cmd'")]
+        public void QuoteForPosixShellQuotesOnlyWhenNeeded(string value, string expected)
+        {
+            Assert.Equal(expected, Exec.QuoteForPosixShell(value));
+        }
+
         /// <summary>
         /// Ensures that calling the Exec task does not leave any extra TEMP files
         /// lying around.

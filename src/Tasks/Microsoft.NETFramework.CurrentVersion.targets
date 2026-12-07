@@ -95,7 +95,8 @@ Copyright (C) Microsoft Corporation. All rights reserved.
       <_HasReferenceToNETStandard Condition="'%(_ResolvedProjectReferencePaths.TargetFrameworkIdentifier)' == '.NETStandard' and '%(_ResolvedProjectReferencePaths.TargetFrameworkVersion)' &gt;= '2.0'">true</_HasReferenceToNETStandard>
     </PropertyGroup>
 
-    <ItemGroup Condition="'$(_HasReferenceToSystemRuntime)' == 'true'">
+    <!-- dnvlf: with no facade directory, "%(DesignTimeFacadeDirectories.Identity)*.dll" would become "*.dll" and reference every DLL in the project folder. -->
+    <ItemGroup Condition="'$(_HasReferenceToSystemRuntime)' == 'true' and '@(DesignTimeFacadeDirectories)' != ''">
       <_DesignTimeFacadeAssemblies Include="%(DesignTimeFacadeDirectories.Identity)*.dll"/>
     </ItemGroup>
 

@@ -218,6 +218,7 @@
     <Compile Include="IVbcHostObjectFreeThreaded.cs" />
     <Compile Include="InvalidParameterValueException.cs" />
     <Compile Include="LC.cs" />
+    <Compile Include="LicenseCompiler.cs" />
     <Compile Include="ListOperators\FindUnderPath.cs" />
     <Compile Include="ListOperators\RemoveDuplicates.cs" />
     <Compile Include="MakeDir.cs" />
@@ -657,6 +658,11 @@
     <PackageReference Include="System.Security.Cryptography.Xml" />
 
     <Content Include="$(NuGetPackageRoot)microsoft.net.compilers.toolset\$(MicrosoftNetCompilersToolsetVersion)\tasks\netcore\**\*" CopyToOutputDirectory="PreserveNewest" LinkBase="Roslyn" />
+  </ItemGroup>
+
+  <!-- dnvlf: the license compiler reads licensed components' attributes without loading them. -->
+  <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETCoreApp'">
+    <PackageReference Include="System.Reflection.MetadataLoadContext" />
   </ItemGroup>
 
   <!-- When targeting NS2.0, make private all references not exposed in the public API. -->

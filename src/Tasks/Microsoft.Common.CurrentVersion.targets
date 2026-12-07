@@ -87,6 +87,16 @@ Copyright (C) Microsoft Corporation. All rights reserved.
     <YieldDuringToolExecution Condition="'$(YieldDuringToolExecution)' == ''">true</YieldDuringToolExecution>
   </PropertyGroup>
 
+  <!--
+    dnvlf: .NET Framework reference assemblies off Windows. On Windows they come from the installed .NET Framework
+    Developer Pack (Program Files\Reference Assemblies). Elsewhere the SDK bundles the same layout under
+    dnvlf/ReferenceAssemblies, so non-SDK projects find them with no Developer Pack and no project changes.
+  -->
+  <PropertyGroup Condition="'$(MSBuildRuntimeType)' == 'Core' and !$([MSBuild]::IsOSPlatform('Windows')) and '$(TargetFrameworkIdentifier)' == '.NETFramework' and '$(TargetFrameworkRootPath)' == '' and '$(FrameworkPathOverride)' == ''">
+    <_DnvlfReferenceAssembliesRoot>$([MSBuild]::EnsureTrailingSlash('$(MSBuildToolsPath)'))dnvlf/ReferenceAssemblies/</_DnvlfReferenceAssembliesRoot>
+    <TargetFrameworkRootPath Condition="Exists('$(_DnvlfReferenceAssembliesRoot)$(TargetFrameworkIdentifier)/$(TargetFrameworkVersion)')">$(_DnvlfReferenceAssembliesRoot)</TargetFrameworkRootPath>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(TargetFrameworkIdentifier)' != '' and '$(TargetFrameworkVersion)' != ''">
     <TargetFrameworkMoniker Condition="'$(TargetFrameworkMoniker)' == '' and '$([System.String]::IsNullOrWhitespace($(TargetFrameworkProfile)))' != 'true'">$(TargetFrameworkIdentifier),Version=$(TargetFrameworkVersion),Profile=$(TargetFrameworkProfile)</TargetFrameworkMoniker>
     <TargetFrameworkMoniker Condition="'$(TargetFrameworkMoniker)' == ''">$(TargetFrameworkIdentifier),Version=$(TargetFrameworkVersion)</TargetFrameworkMoniker>

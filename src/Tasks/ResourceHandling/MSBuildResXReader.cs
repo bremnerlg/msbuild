@@ -240,6 +240,9 @@ namespace Microsoft.Build.Tasks.ResourceHandling
                     fileName);
             }
 
+            // dnvlf: a resx written on Windows may name the file with a different case than the disk.
+            fileName = FileUtilities.FixFilePathCase(fileName, baseDirectory: null);
+
             if (IsString(fileRefType))
             {
                 string fileRefEncoding = null;

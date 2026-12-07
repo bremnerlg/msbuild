@@ -46,6 +46,13 @@ namespace Microsoft.Build.Tasks
             if (!string.IsNullOrEmpty(hintPath) && !FileUtilities.PathIsInvalid(hintPath))
             {
                 string fullHintPath = taskEnvironment.GetAbsolutePath(hintPath).Value;
+
+                // dnvlf: a HintPath written on Windows may name the file with a different case than the disk; the case is fixed only when the path as written is not found.
+                if (!fileExists(fullHintPath))
+                {
+                    fullHintPath = Microsoft.Build.Framework.FileUtilities.FixFilePathCase(fullHintPath, baseDirectory: null);
+                }
+
                 if (ResolveAsFile(fullHintPath, assemblyName, isPrimaryProjectReference, wantSpecificVersion, true, assembliesConsideredAndRejected))
                 {
                     userRequestedSpecificFile = true;

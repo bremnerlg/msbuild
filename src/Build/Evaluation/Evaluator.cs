@@ -2082,10 +2082,13 @@ namespace Microsoft.Build.Evaluation
                         FileUtilities.NormalizePath(EscapingUtilities.UnescapeAll(importExpressionEscapedItem));
                     }
 
+                    // dnvlf: Import paths are case-insensitive on Windows; give a literal path the on-disk case.
+                    string importItemEscaped = Microsoft.Build.Framework.FileUtilities.FixEscapedFilePathCase(importExpressionEscapedItem, directoryOfImportingFile);
+
                     // Expand the wildcards and provide an alphabetical order list of import statements.
                     importFilesEscaped = EngineFileUtilities.GetFileListEscaped(
                         directoryOfImportingFile,
-                        importExpressionEscapedItem,
+                        importItemEscaped,
                         forceEvaluate: true,
                         fileMatcher: _evaluationContext.FileMatcher,
                         loggingMechanism: _evaluationLoggingContext,

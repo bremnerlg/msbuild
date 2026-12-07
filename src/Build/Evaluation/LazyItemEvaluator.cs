@@ -616,6 +616,21 @@ namespace Microsoft.Build.Evaluation
         {
             builder.ItemSpec = new ItemSpec<P, I>(itemSpec, _outerExpander, itemSpecLocation, rootDirectory);
 
+            // dnvlf: Include, Update and Remove get the same case fix, so a Remove or Update written
+            // in the same case as its Include still matches the item.
+            List<ItemSpecFragment> fragments = builder.ItemSpec.Fragments;
+            for (int i = 0; i < fragments.Count; i++)
+            {
+                if (fragments[i] is ValueFragment valueFragment)
+                {
+                    string fixedValue = FixFileItemCase(builder.ItemType, valueFragment.TextFragment, rootDirectory);
+                    if (!ReferenceEquals(fixedValue, valueFragment.TextFragment))
+                    {
+                        fragments[i] = new ValueFragment(fixedValue, valueFragment.ProjectDirectory);
+                    }
+                }
+            }
+
             foreach (ItemSpecFragment fragment in builder.ItemSpec.Fragments)
             {
                 if (fragment is ItemSpec<P, I>.ItemExpressionFragment itemExpression)
@@ -623,6 +638,33 @@ namespace Microsoft.Build.Evaluation
                     AddReferencedItemLists(builder, itemExpression.Capture);
                 }
             }
+        }
+
+        /// <summary>
+        /// dnvlf: item types whose Include, Update, Remove and Exclude name a file or directory relative to the project.
+        /// Only these get the case fix; other item types (Reference, PackageReference, ...) hold names that only look like paths.
+        /// </summary>
+        private static readonly HashSet<string> s_fileItemTypes = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Compile", "Content", "None", "Page", "Resource", "EmbeddedResource", "ApplicationDefinition",
+            "SplashScreen", "ProjectReference", "Analyzer", "AdditionalFiles", "EntityDeploy",
+        };
+
+        /// <summary>
+        /// dnvlf: re-case a literal item spec fragment of a file item type to match the disk (see FileUtilities.FixFilePathCase).
+        /// </summary>
+        /// <param name="itemType">The item type of the element the fragment comes from.</param>
+        /// <param name="value">The literal fragment, MSBuild-escaped.</param>
+        /// <param name="rootDirectory">Directory a relative fragment is relative to.</param>
+        /// <returns>The fragment with on-disk case, escaped again; <paramref name="value"/> itself when nothing changed.</returns>
+        private static string FixFileItemCase(string itemType, string value, string rootDirectory)
+        {
+            if (!s_fileItemTypes.Contains(itemType))
+            {
+                return value;
+            }
+
+            return Microsoft.Build.Framework.FileUtilities.FixEscapedFilePathCase(value, rootDirectory);
         }
 
         private void ProcessMetadataElements(ProjectItemElement itemElement, OperationBuilderWithMetadata operationBuilder)

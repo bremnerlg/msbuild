@@ -47,7 +47,12 @@ namespace Microsoft.Build.Evaluation
                     {
                         string excludeExpanded = _expander.ExpandIntoStringLeaveEscaped(exclude, ExpanderOptions.ExpandPropertiesAndItems, _itemElement.ExcludeLocation);
                         var excludeSplits = ExpressionShredder.SplitSemiColonSeparatedList(excludeExpanded);
-                        excludePatterns.AddRange(excludeSplits);
+
+                        // dnvlf: the Include fragments are case-fixed, so the Exclude patterns must be too to still match them.
+                        foreach (string excludeSplit in excludeSplits)
+                        {
+                            excludePatterns.Add(FixFileItemCase(_itemElement.ItemType, excludeSplit, _rootDirectory));
+                        }
                     }
                 }
 

@@ -94,16 +94,15 @@ namespace Microsoft.Build.Tasks
 
 #if !NETFRAMEWORK
         /// <summary>
-        /// Override of Execute that errors, since <see cref="LC"/> is not expected to get
-        /// .NET Core support.
+        /// dnvlf: compiles the .licx files in process with <see cref="LicenseCompiler"/>, because lc.exe
+        /// only exists in the .NET Framework SDK.
         /// </summary>
-        /// <remarks>
-        /// See https://github.com/dotnet/winforms/issues/1462.
-        /// </remarks>
         public override bool Execute()
         {
-            Log.LogErrorWithCodeFromResources("TaskRequiresFrameworkFailure", nameof(LC));
-            return false;
+            string outputLicense = OutputLicense?.ItemSpec
+                ?? Path.Combine(OutputDirectory ?? string.Empty, Path.GetFileName(LicenseTarget.ItemSpec) + ".licenses");
+            OutputLicense = new TaskItem(outputLicense);
+            return LicenseCompiler.Compile(Log, Sources, Path.GetFileName(LicenseTarget.ItemSpec), outputLicense, ReferencedAssemblies);
         }
 #endif
 

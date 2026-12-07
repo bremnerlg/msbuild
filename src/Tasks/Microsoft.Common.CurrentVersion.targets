@@ -1535,6 +1535,34 @@ Copyright (C) Microsoft Corporation. All rights reserved.
 
   <!--
     ============================================================
+                                        dnvlf: non-string resx resources on .NET (Core) MSBuild
+
+    MSBuild on .NET Framework embeds images, icons and other non-string resx entries by deserializing and
+    re-serializing them. MSBuild on .NET (Core) cannot; it can only embed them preserialized, which needs
+    GenerateResourceUsePreserializedResources and a System.Resources.Extensions reference (MSB3822/MSB3823).
+    Supply both for .NET Framework projects with resx files, so they build unchanged.
+    The SDK ships a .NET Framework build of System.Resources.Extensions at DnvlfSystemResourcesExtensionsPath.
+    ============================================================
+    -->
+  <PropertyGroup Condition="'$(MSBuildRuntimeType)' == 'Core' and '$(TargetFrameworkIdentifier)' == '.NETFramework'">
+    <GenerateResourceUsePreserializedResources Condition="'$(GenerateResourceUsePreserializedResources)' == ''">true</GenerateResourceUsePreserializedResources>
+    <DnvlfSystemResourcesExtensionsPath Condition="'$(DnvlfSystemResourcesExtensionsPath)' == ''">$(MSBuildToolsPath)\dnvlf\netfx\System.Resources.Extensions.dll</DnvlfSystemResourcesExtensionsPath>
+  </PropertyGroup>
+
+  <Target Name="_DnvlfAddSystemResourcesExtensionsReference"
+          BeforeTargets="ResolveAssemblyReferences"
+          Condition="'$(MSBuildRuntimeType)' == 'Core' and '$(TargetFrameworkIdentifier)' == '.NETFramework' and '$(GenerateResourceUsePreserializedResources)' == 'true' and Exists('$(DnvlfSystemResourcesExtensionsPath)')">
+    <ItemGroup>
+      <_DnvlfResx Include="@(EmbeddedResource)" Condition="'%(Extension)' == '.resx'" />
+      <_DnvlfExistingSre Include="@(Reference)" Condition="'%(Identity)' == 'System.Resources.Extensions' or $([System.String]::Copy('%(Identity)').StartsWith('System.Resources.Extensions,'))" />
+      <Reference Include="System.Resources.Extensions" Condition="'@(_DnvlfResx)' != '' and '@(_DnvlfExistingSre)' == ''">
+        <HintPath>$(DnvlfSystemResourcesExtensionsPath)</HintPath>
+      </Reference>
+    </ItemGroup>
+  </Target>
+
+  <!--
+    ============================================================
                                         AfterResolveReferences
 
     Redefine this target in your project in order to run tasks just after ResolveReferences

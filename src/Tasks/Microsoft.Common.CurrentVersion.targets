@@ -1286,7 +1286,8 @@ Copyright (C) Microsoft Corporation. All rights reserved.
 
     <ItemGroup Condition="'$(ImplicitlyExpandDesignTimeFacades)' == 'true'">
       <DesignTimeFacadeDirectoryRoots Include="$(TargetFrameworkDirectory)" />
-      <DesignTimeFacadeDirectories Include="%(DesignTimeFacadeDirectoryRoots.Identity)Facades\" Condition="Exists('%(DesignTimeFacadeDirectoryRoots.Identity)Facades\')" />
+      <!-- dnvlf: a framework directory without a trailing slash (FrameworkPathOverride, TargetFrameworkRootPath) must still find its Facades folder. -->
+      <DesignTimeFacadeDirectories Include="$([MSBuild]::EnsureTrailingSlash('%(DesignTimeFacadeDirectoryRoots.Identity)'))Facades\" Condition="Exists('$([MSBuild]::EnsureTrailingSlash(%(DesignTimeFacadeDirectoryRoots.Identity)))Facades\')" />
     </ItemGroup>
 
     <PropertyGroup Condition="'@(DesignTimeFacadeDirectories)' != ''">

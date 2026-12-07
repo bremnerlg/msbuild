@@ -12,4 +12,17 @@
 
   <Import Project="$(MSBuildFrameworkToolsPath)\Microsoft.WinFx.targets" Condition="'$(ImportFrameworkWinFXTargets)' != 'false' and Exists('$(MSBuildFrameworkToolsPath)\Microsoft.WinFx.targets')" />
 
+  <!--
+      dnvlf: MSBuild on .NET (Core) has no .NET Framework folder to redirect to (Linux, macOS, or Windows without
+      the Framework targets). Use the WPF build targets that ship with the .NET SDK instead, so non-SDK WPF
+      projects get their XAML compiled exactly as the Framework targets would.
+  -->
+  <PropertyGroup Condition="'$(MSBuildRuntimeType)' == 'Core' and '$(ImportFrameworkWinFXTargets)' != 'false' and !Exists('$(MSBuildFrameworkToolsPath)\Microsoft.WinFx.targets')">
+    <_DnvlfWinFxTargets>$(MSBuildSDKsPath)\Microsoft.NET.Sdk.WindowsDesktop\targets\Microsoft.WinFX.targets</_DnvlfWinFxTargets>
+    <!-- packages.config projects have no NuGet restore output for the XAML temporary project to copy (MSB3030). -->
+    <IncludePackageReferencesDuringMarkupCompilation Condition="'$(IncludePackageReferencesDuringMarkupCompilation)' == ''">false</IncludePackageReferencesDuringMarkupCompilation>
+  </PropertyGroup>
+
+  <Import Project="$(_DnvlfWinFxTargets)" Condition="'$(_DnvlfWinFxTargets)' != '' and Exists('$(_DnvlfWinFxTargets)')" />
+
 </Project>

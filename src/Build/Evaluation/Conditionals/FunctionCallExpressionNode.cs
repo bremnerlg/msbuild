@@ -50,7 +50,10 @@ namespace Microsoft.Build.Evaluation
 
                     foreach (var item in list)
                     {
-                        if (item == null || !(state.LoadedProjectsCache?.TryGet(item) != null || FileUtilities.FileOrDirectoryExistsNoThrow(item, state.FileSystem)))
+                        // dnvlf: Exists() is case-insensitive on Windows; the last operand tries the on-disk case of the path
+                        // (on case-sensitive filesystems), reached only when the path as written was not found.
+                        if (item == null || !(state.LoadedProjectsCache?.TryGet(item) != null || FileUtilities.FileOrDirectoryExistsNoThrow(item, state.FileSystem)
+                            || FileUtilities.FileOrDirectoryExistsNoThrow(Microsoft.Build.Framework.FileUtilities.FixFilePathCase(item, baseDirectory: null), state.FileSystem)))
                         {
                             return false;
                         }

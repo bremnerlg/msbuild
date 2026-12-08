@@ -1,4 +1,4 @@
-# MSBuild Vendor Lock Free! (VLF)
+# MSBuild Vendor Lock-In Free! (VLF)
 
 ## Intro
 In the words of Microsoft (and me):
@@ -19,7 +19,7 @@ The [changelog](documentation/Changelog.md) has detailed information about chang
 
 ## Installation
 
-MSBuild VLF is installed together with the rest of the .NET Vendor Lock Free toolchain, from the [dnvlf](https://github.com/bremnerlg/dnvlf) repository:
+MSBuild VLF is installed together with the rest of the .NET Vendor Lock-In Free toolchain, from the [dnvlf](https://github.com/bremnerlg/dnvlf) repository:
 
 ```sh
 git clone https://github.com/bremnerlg/dnvlf.git

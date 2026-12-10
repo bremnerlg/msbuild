@@ -183,6 +183,7 @@
     <Compile Include="Delegate.cs" />
     <Compile Include="Delete.cs" />
     <Compile Include="Error.cs" />
+    <Compile Include="DnvlfCmdScript.cs" />
     <Compile Include="Exec.cs" />
     <Compile Include="FindAppConfigFile.cs" />
     <Compile Include="FindInvalidProjectReferences.cs" />

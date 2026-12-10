@@ -254,7 +254,16 @@ namespace Microsoft.Build.Tasks
                     sw.WriteLine("#!/bin/sh");
                 }
 
-                sw.WriteLine(Command);
+                string script = Command;
+
+                // dnvlf: a command in cmd.exe syntax, such as a build event written on Windows, runs as its /bin/sh translation.
+                if (NativeMethodsShared.IsUnixLike && DnvlfCmdScript.IsTranslationEnabled() && DnvlfCmdScript.IsCmdScript(Command))
+                {
+                    script = DnvlfCmdScript.ToShell(Command);
+                    Log.LogMessage(MessageImportance.Low, "dnvlf: the command uses cmd.exe syntax and runs as this /bin/sh script:{0}{1}", Environment.NewLine, script);
+                }
+
+                sw.WriteLine(script);
 
                 if (!NativeMethodsShared.IsUnixLike)
                 {

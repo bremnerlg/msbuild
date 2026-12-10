@@ -82,6 +82,15 @@ Copyright (C) Microsoft Corporation. All rights reserved.
     <TargetFrameworkRootPath Condition="Exists('$(_DnvlfReferenceAssembliesRoot)$(TargetFrameworkIdentifier)/$(TargetFrameworkVersion)')">$(_DnvlfReferenceAssembliesRoot)</TargetFrameworkRootPath>
   </PropertyGroup>
 
+  <!--
+    dnvlf: Windows targeting off Windows. The SDK restores the WindowsDesktop targeting packs of
+    net*-windows projects (UseWPF, UseWindowsForms) on Windows only, and elsewhere fails with NETSDK1100
+    unless the project sets EnableWindowsTargeting. Turn it on by default, so those projects build unchanged.
+  -->
+  <PropertyGroup Condition="'$(MSBuildRuntimeType)' == 'Core' and !$([MSBuild]::IsOSPlatform('Windows'))">
+    <EnableWindowsTargeting Condition="'$(EnableWindowsTargeting)' == ''">true</EnableWindowsTargeting>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(TargetFrameworkIdentifier)' != '' and '$(TargetFrameworkVersion)' != ''">
     <TargetFrameworkMoniker Condition="'$(TargetFrameworkMoniker)' == '' and '$([System.String]::IsNullOrWhitespace($(TargetFrameworkProfile)))' != 'true'">$(TargetFrameworkIdentifier),Version=$(TargetFrameworkVersion),Profile=$(TargetFrameworkProfile)</TargetFrameworkMoniker>
     <TargetFrameworkMoniker Condition="'$(TargetFrameworkMoniker)' == ''">$(TargetFrameworkIdentifier),Version=$(TargetFrameworkVersion)</TargetFrameworkMoniker>

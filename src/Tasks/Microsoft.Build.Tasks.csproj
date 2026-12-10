@@ -137,6 +137,7 @@
     <Compile Include="AssemblyDependency\ReferenceTable.cs" />
     <Compile Include="AssemblyDependency\ResolutionSearchLocation.cs" />
     <Compile Include="AssemblyDependency\Resolver.cs" />
+    <Compile Include="AssemblyDependency\DnvlfVisualStudioAssemblies.cs" />
     <Compile Include="AssemblyDependency\ResolveAssemblyReference.cs" />
     <Compile Include="AssemblyDependency\TaskItemSpecFilenameComparer.cs" />
     <Compile Include="AssemblyDependency\UnificationReason.cs" />

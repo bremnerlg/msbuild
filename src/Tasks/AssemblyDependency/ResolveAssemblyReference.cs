@@ -1266,6 +1266,7 @@ namespace Microsoft.Build.Tasks
 
                         if (!dependencyCandidate.IsPrimary && !(dependencyCandidate.IsConflictVictim && dependencyCandidate.IsCopyLocal))
                         {
+                            LogVisualStudioAssemblyNotFound(dependencyCandidate, assemblyName);
                             LogReference(dependencyCandidate, fusionName);
                         }
                     }
@@ -1540,6 +1541,42 @@ namespace Microsoft.Build.Tasks
             {
                 log.AppendLine().Append(Strings.TwelveSpaces).Append(sourceItem.ItemSpec);
             }
+        }
+
+        /// <summary>
+        /// dnvlf: off Windows, warns about a dependency that was not found and that a Windows build with Visual Studio
+        /// finds in the folders of Visual Studio's AssemblyFolders.config, so that it is not left out of the output
+        /// silently. Only when the search paths read an AssemblyFolders.config, as they do on Windows.
+        /// </summary>
+        /// <param name="reference">The dependency.</param>
+        /// <param name="assemblyName">The name of the dependency.</param>
+        private void LogVisualStudioAssemblyNotFound(Reference reference, AssemblyNameExtension assemblyName)
+        {
+            if (!NativeMethodsShared.IsUnixLike || reference.IsResolved || !DnvlfVisualStudioAssemblies.IsSuppliedByVisualStudio(assemblyName))
+            {
+                return;
+            }
+
+            string configFile = DnvlfVisualStudioAssemblies.AssemblyFoldersConfigFile(_searchPaths);
+            if (configFile == null)
+            {
+                return;
+            }
+
+            string requiredBy = string.Join(", ", reference.GetSourceItems().Select(item => item.ItemSpec));
+            Log.LogWarning(
+                subcategory: null,
+                DnvlfVisualStudioAssemblies.NotFoundWarningCode,
+                helpKeyword: null,
+                file: null,
+                lineNumber: 0,
+                columnNumber: 0,
+                endLineNumber: 0,
+                endColumnNumber: 0,
+                message: "dnvlf: the dependency \"{0}\" of {1} was not found, so it is not copied to the output. Windows builds with Visual Studio copy it from Visual Studio's Common7\\IDE\\PublicAssemblies or ReferenceAssemblies folder. Copy it from there into a folder that {2} lists, or reference it from the project.",
+                assemblyName.FullName,
+                requiredBy,
+                configFile);
         }
 
         /// <summary>

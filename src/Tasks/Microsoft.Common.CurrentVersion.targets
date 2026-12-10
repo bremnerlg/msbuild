@@ -1562,6 +1562,8 @@ Copyright (C) Microsoft Corporation. All rights reserved.
     GenerateResourceUsePreserializedResources and a System.Resources.Extensions reference (MSB3822/MSB3823).
     Supply both for .NET Framework projects with resx files, so they build unchanged.
     The SDK ships a .NET Framework build of System.Resources.Extensions at DnvlfSystemResourcesExtensionsPath.
+    It needs .NET Framework 4.6.1 or later, so it is not added to projects for older frameworks; string
+    resources build without it, as on Windows.
     ============================================================
     -->
   <PropertyGroup Condition="'$(MSBuildRuntimeType)' == 'Core' and '$(TargetFrameworkIdentifier)' == '.NETFramework'">
@@ -1571,7 +1573,7 @@ Copyright (C) Microsoft Corporation. All rights reserved.
 
   <Target Name="_DnvlfAddSystemResourcesExtensionsReference"
           BeforeTargets="ResolveAssemblyReferences"
-          Condition="'$(MSBuildRuntimeType)' == 'Core' and '$(TargetFrameworkIdentifier)' == '.NETFramework' and '$(GenerateResourceUsePreserializedResources)' == 'true' and Exists('$(DnvlfSystemResourcesExtensionsPath)')">
+          Condition="'$(MSBuildRuntimeType)' == 'Core' and '$(TargetFrameworkIdentifier)' == '.NETFramework' and '$(GenerateResourceUsePreserializedResources)' == 'true' and Exists('$(DnvlfSystemResourcesExtensionsPath)') and $([MSBuild]::VersionGreaterThanOrEquals('$(TargetFrameworkVersion.TrimStart(`vV`))', '4.6.1'))">
     <ItemGroup>
       <_DnvlfResx Include="@(EmbeddedResource)" Condition="'%(Extension)' == '.resx'" />
       <_DnvlfExistingSre Include="@(Reference)" Condition="'%(Identity)' == 'System.Resources.Extensions' or $([System.String]::Copy('%(Identity)').StartsWith('System.Resources.Extensions,'))" />

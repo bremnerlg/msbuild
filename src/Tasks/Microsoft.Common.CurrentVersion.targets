@@ -4178,6 +4178,100 @@ Copyright (C) Microsoft Corporation. All rights reserved.
     </AL>
 
   </Target>
+
+  <!--
+    ============================================================
+                                        dnvlf: satellite assemblies of non-SDK projects on .NET (Core) MSBuild
+
+    On .NET (Core) MSBuild, AL is only a TaskRequiresFramework stub, so GenerateSatelliteAssemblies above
+    cannot run. The .NET SDK builds satellites with Csc instead (CoreGenerateSatelliteAssemblies in
+    Microsoft.NET.Sdk.targets), but only SDK-style projects import it. These are the same targets for
+    non-SDK projects; SDK-style projects keep the SDK's definitions.
+    ============================================================
+    -->
+  <PropertyGroup Condition="'$(MSBuildRuntimeType)' == 'Core' and '$(UsingMicrosoftNETSdk)' != 'true'">
+    <GenerateSatelliteAssembliesForCore Condition="'$(GenerateSatelliteAssembliesForCore)' == ''">true</GenerateSatelliteAssembliesForCore>
+    <_DnvlfNETBuildTasksAssembly>$(MSBuildSDKsPath)\Microsoft.NET.Sdk\tools\net10.0\Microsoft.NET.Build.Tasks.dll</_DnvlfNETBuildTasksAssembly>
+    <CreateSatelliteAssembliesDependsOn>
+      $(CreateSatelliteAssembliesDependsOn);
+      CoreGenerateSatelliteAssemblies
+    </CreateSatelliteAssembliesDependsOn>
+  </PropertyGroup>
+
+  <UsingTask TaskName="GetAssemblyAttributes" AssemblyFile="$(_DnvlfNETBuildTasksAssembly)"
+             Condition="'$(MSBuildRuntimeType)' == 'Core' and '$(UsingMicrosoftNETSdk)' != 'true'" />
+
+  <Target Name="CoreGenerateSatelliteAssemblies"
+          DependsOnTargets="ResolveAssemblyReferences;_GetAssemblyInfoFromTemplateFile"
+          Inputs="$(MSBuildAllProjects);@(_SatelliteAssemblyResourceInputs);$(IntermediateOutputPath)$(TargetName)$(TargetExt)"
+          Outputs="$(IntermediateOutputPath)%(Culture)\$(TargetName).resources.dll"
+          Condition="'@(_SatelliteAssemblyResourceInputs)' != '' and '$(GenerateSatelliteAssembliesForCore)' == 'true'">
+
+    <MakeDir Directories="@(_SatelliteAssemblyResourceInputs->'$(IntermediateOutputPath)%(Culture)')" />
+
+    <PropertyGroup>
+      <_AssemblyInfoFile>$(IntermediateOutputPath)%(_SatelliteAssemblyResourceInputs.Culture)\$(TargetName).resources.cs</_AssemblyInfoFile>
+      <_OutputAssembly>$(IntermediateOutputPath)%(_SatelliteAssemblyResourceInputs.Culture)\$(TargetName).resources.dll</_OutputAssembly>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <SatelliteAssemblyAttribute Include="System.Reflection.AssemblyCultureAttribute" Condition="'%(_SatelliteAssemblyResourceInputs.Culture)' != ''">
+        <_Parameter1>%(_SatelliteAssemblyResourceInputs.Culture)</_Parameter1>
+      </SatelliteAssemblyAttribute>
+    </ItemGroup>
+
+    <WriteCodeFragment AssemblyAttributes="@(SatelliteAssemblyAttribute)" Language="C#" OutputFile="$(_AssemblyInfoFile)">
+      <Output TaskParameter="OutputFile" ItemName="FileWrites" />
+    </WriteCodeFragment>
+
+    <PropertyGroup Condition="'$(UseSharedCompilation)' == ''">
+      <UseSharedCompilation>true</UseSharedCompilation>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_SatelliteAssemblyReferences Remove="@(_SatelliteAssemblyReferences)" />
+      <_SatelliteAssemblyReferences Include="@(ReferencePath)" Condition="'%(Filename)' == 'mscorlib' or '%(Filename)' == 'netstandard' or '%(Filename)' == 'System.Runtime'" />
+      <!-- Visual Basic projects reference mscorlib implicitly, so ReferencePath has no core library. -->
+      <_SatelliteAssemblyReferences Include="$(FrameworkPathOverride)\mscorlib.dll" Condition="'@(_SatelliteAssemblyReferences)' == '' and Exists('$(FrameworkPathOverride)\mscorlib.dll')" />
+    </ItemGroup>
+
+    <Csc Resources="@(_SatelliteAssemblyResourceInputs)"
+         Sources="$(_AssemblyInfoFile)"
+         OutputAssembly="$(_OutputAssembly)"
+         References="@(_SatelliteAssemblyReferences)"
+         KeyContainer="$(KeyContainerName)"
+         KeyFile="$(KeyOriginatorFile)"
+         NoConfig="true"
+         NoLogo="$(NoLogo)"
+         NoStandardLib="$(NoCompilerStandardLib)"
+         Optimize="$(Optimize)"
+         PublicSign="$(PublicSign)"
+         PathMap="$(PathMap)"
+         Features="$(Features)"
+         DelaySign="$(DelaySign)"
+         Deterministic="$(Deterministic)"
+         DisabledWarnings="$(DisabledWarnings)"
+         WarningLevel="$(WarningLevel)"
+         WarningsAsErrors="$(WarningsAsErrors)"
+         WarningsNotAsErrors="$(WarningsNotAsErrors)"
+         TargetType="Library"
+         ToolExe="$(CscToolExe)"
+         ToolPath="$(CscToolPath)"
+         UseSharedCompilation="$(UseSharedCompilation)">
+
+      <Output TaskParameter="OutputAssembly" ItemName="FileWrites"/>
+    </Csc>
+  </Target>
+
+  <Target Name="_GetAssemblyInfoFromTemplateFile">
+    <GetAssemblyAttributes PathToTemplateFile="$(IntermediateOutputPath)$(TargetName)$(TargetExt)">
+      <Output TaskParameter="AssemblyAttributes" ItemName="_AssemblyAttributesFromTemplateFile" />
+    </GetAssemblyAttributes>
+
+    <ItemGroup>
+      <SatelliteAssemblyAttribute Include="@(_AssemblyAttributesFromTemplateFile)" />
+    </ItemGroup>
+  </Target>
   <!--
     ============================================================
                                         ComputeIntermediateSatelliteAssemblies
